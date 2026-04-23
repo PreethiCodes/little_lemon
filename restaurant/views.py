@@ -9,13 +9,13 @@ from datetime import datetime
 
 # Create your views here.
 def index(request):
-    return render(request, 'index.html')
+    return render(request, 'restaurant/booking.html')
 
 def reservations(request):
     date = request.GET.get('date', datetime.today().date())
     bookings = Booking.objects.filter(reservation_date=date)
     booking_json = BookingSerializer(bookings, many=True).data
-    return render(request, 'reservations.html', {"bookings": json.dumps(booking_json)})
+    return render(request, 'restaurant/reservations.html', {"bookings": json.dumps(booking_json)})
 
 @csrf_exempt
 def bookings(request):
