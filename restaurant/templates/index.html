@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Little Lemon - Table Reservation</title>
+    <style>
+        :root {
+            --primary-color: #495E57;
+            --secondary-color: #F4CE14;
+            --accent-color: #EE9972;
+            --background-color: #EDEFEE;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--secondary-color);
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #e5c110;
+            transform: translateY(-2px);
+        }
+
+        .bookings-list {
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eee;
+        }
+
+        .booking-item {
+            background: #f9f9f9;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .no-booking {
+            text-align: center;
+            color: #888;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Little Lemon</h1>
+        <form id="booking-form">
+            <div class="form-group">
+                <label for="first_name">First name</label>
+                <input type="text" id="first_name" required placeholder="Enter your name">
+            </div>
+            <div class="form-group">
+                <label for="reservation_date">Reservation date</label>
+                <input type="date" id="reservation_date" required>
+            </div>
+            <div class="form-group">
+                <label for="reservation_slot">Reservation slot</label>
+                <select id="reservation_slot" required>
+                    <option value="" disabled selected>Select a slot</option>
+                    <!-- Slots will be populated by JS -->
+                </select>
+            </div>
+            <button type="button" id="button">Book Now</button>
+        </form>
+
+        <div class="bookings-list" id="bookings-container">
+            <h3>Bookings for today</h3>
+            <div id="bookings"></div>
+        </div>
+    </div>
+
+    <script>
+        const dateInput = document.getElementById('reservation_date');
+        const slotSelect = document.getElementById('reservation_slot');
+        const bookingsContainer = document.getElementById('bookings');
+        const submitButton = document.getElementById('button');
+
+        // Set current date automatically
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+
+        // Initialize slots
+        function populateSlots(bookedSlots = []) {
+            slotSelect.innerHTML = '<option value="" disabled selected>Select a slot</option>';
+            for (let i = 10; i <= 20; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${i}:00`;
+                if (bookedSlots.includes(i)) {
+                    option.disabled = true;
+                    option.textContent += ' (Booked)';
+                }
+                slotSelect.appendChild(option);
+            }
+        }
+
+        async function getBookings() {
+            const date = dateInput.value;
+            const response = await fetch(`/bookings?date=${date}`);
+            const data = await response.json();
+            
+            bookingsContainer.innerHTML = '';
+            const bookedSlots = data.map(item => item.reservation_slot);
+            
+            if (data.length === 0) {
+                bookingsContainer.innerHTML = '<p class="no-booking">No Booking</p>';
+            } else {
+                data.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'booking-item';
+                    div.textContent = `${item.first_name} - ${item.reservation_slot}:00`;
+                    bookingsContainer.appendChild(div);
+                });
+            }
+            
+            populateSlots(bookedSlots);
+        }
+
+        dateInput.addEventListener('change', getBookings);
+
+        submitButton.addEventListener('click', async () => {
+            const formData = {
+                first_name: document.getElementById('first_name').value,
+                reservation_date: dateInput.value,
+                reservation_slot: parseInt(slotSelect.value)
+            };
+
+            if (!formData.first_name || !formData.reservation_slot) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            const response = await fetch('/bookings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                alert('Booking successful!');
+                getBookings();
+            } else {
+                const text = await response.text();
+                alert('Error: ' + text);
+            }
+        });
+
+        // Initial load
+        getBookings();
+    </script>
+</body>
+</html>
